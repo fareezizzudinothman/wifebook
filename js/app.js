@@ -494,17 +494,18 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
+const POWERED = '<p class="powered">Powered by <b>fareezio</b></p>';
 const needsWelcome = () => !state.settings.onboarded && !state.settings.name;
 
 function render(keepScroll = true) {
   const y = window.scrollY;
   applyTheme();
   if (needsWelcome()) {
-    $('#view').innerHTML = viewWelcome(); $('#nav').innerHTML = '';
+    $('#view').innerHTML = viewWelcome() + POWERED; $('#nav').innerHTML = '';
     window.scrollTo(0, 0); return;
   }
   const fn = ui.page ? PAGES[ui.page] : TABS.find(([k]) => k === ui.tab)[1];
-  $('#view').innerHTML = fn();
+  $('#view').innerHTML = fn() + POWERED;
   $('#nav').innerHTML = `<div class="inner">${TABS.map(([k]) => `<button class="${(ui.page ? 'more' : ui.tab) === k ? 'on' : ''}" data-a="nav" data-tab="${k}" aria-label="${esc(t('tab.' + k))}">${svg(k)}<span>${esc(t('tab.' + k))}</span></button>`).join('')}</div>`;
   window.scrollTo(0, keepScroll ? y : 0);
 }

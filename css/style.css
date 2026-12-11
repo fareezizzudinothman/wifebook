@@ -249,3 +249,6 @@ input[type="checkbox"] { width: auto; }
 
 .rowdel { border: 0; background: none; font-size: 1.05rem; padding: 6px 8px; border-radius: 10px; opacity: .65; flex: none; }
 .rowdel:active { background: color-mix(in srgb, var(--danger) 15%, transparent); opacity: 1; }
+
+.powered { text-align: center; font-size: .78rem; color: var(--muted); margin: 22px 0 0; letter-spacing: .02em; }
+.powered b { color: var(--ac); font-weight: 650; }
