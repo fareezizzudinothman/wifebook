@@ -417,6 +417,20 @@ const ACCENT_HEX = { rose: '#d9577b', coral: '#e2674a', sand: '#b8893f', sage: '
 /* ====================================================================
    Render & theme
 ==================================================================== */
+function viewWelcome() {
+  const lang = state.settings.lang;
+  return `<section class="welcome">
+    <div class="w-logo"><img src="icons/icon-192.png" width="84" height="84" alt=""></div>
+    <h1>${esc(t('welcome.title'))}</h1>
+    <p class="muted">${esc(t('welcome.sub'))}</p>
+    <form data-form="welcome">
+      <div class="seg" style="margin-top:22px">${[['en', 'English'], ['ms', 'Bahasa Malaysia']].map(([v, l]) => `<button type="button" class="${lang === v ? 'on' : ''}" data-a="wlang" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="field"><label for="w-name">${esc(t('welcome.nameLabel'))}</label>
+        <input id="w-name" name="name" value="${esc(ui.draftName || '')}" placeholder="${esc(t('welcome.namePh'))}" required maxlength="40" autocomplete="given-name" autofocus></div>
+      <button class="btn primary block" style="padding:14px">${esc(t('welcome.start'))}</button>
+    </form></section>`;
+}
+
 const TABS = [['home', viewHome], ['kitchen', viewKitchen], ['chores', viewChores], ['money', viewMoney], ['more', viewMore]];
 const PAGES = { family: pageFamily, kids: pageKids, health: pageHealth, notes: pageNotes, todo: pageTodo, settings: pageSettings };
 
@@ -431,9 +445,15 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
+const needsWelcome = () => !state.settings.onboarded && !state.settings.name;
+
 function render(keepScroll = true) {
   const y = window.scrollY;
   applyTheme();
+  if (needsWelcome()) {
+    $('#view').innerHTML = viewWelcome(); $('#nav').innerHTML = '';
+    window.scrollTo(0, 0); return;
+  }
   const fn = ui.page ? PAGES[ui.page] : TABS.find(([k]) => k === ui.tab)[1];
   $('#view').innerHTML = fn();
   $('#nav').innerHTML = `<div class="inner">${TABS.map(([k]) => `<button class="${(ui.page ? 'more' : ui.tab) === k ? 'on' : ''}" data-a="nav" data-tab="${k}" aria-label="${esc(t('tab.' + k))}">${svg(k)}<span>${esc(t('tab.' + k))}</span></button>`).join('')}</div>`;
@@ -607,6 +627,7 @@ function openDay(ds) {
    Events (delegated)
 ==================================================================== */
 const A = {
+  wlang: el => { const i = $('#w-name'); ui.draftName = i ? i.value : ''; state.settings.lang = el.dataset.v; save(); render(); },
   nav: el => { ui.tab = el.dataset.tab; ui.page = null; render(false); },
   go: el => { ui.page = el.dataset.page; render(false); },
   back: () => { ui.page = null; ui.tab = 'more'; render(false); },
@@ -685,6 +706,12 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const cfg = currentForm; const v = readForm(form);
     closeModal(); cfg.onSave(v); return;
+  }
+  if (form.dataset.form === 'welcome') {
+    e.preventDefault();
+    const name = form.elements.name.value.trim(); if (!name) return;
+    mutate(() => { state.settings.name = name; state.settings.onboarded = true; });
+    return;
   }
   if (form.dataset.form === 'grocery') {
     e.preventDefault();

@@ -5,6 +5,7 @@ const en = {
   done: 'Done', today: 'Today', saved: 'Saved', seeAll: 'See all', thisWeek: 'Back to this week', untitled: 'Untitled',
   confirmDelete: 'Delete this item?', overdue: 'Overdue', expired: 'Expired', inDays: 'in {n}d', family: 'Family',
   privacy: 'your data stays on this phone',
+  'welcome.title': 'Welcome to Wifebook', 'welcome.sub': 'Your home, organised in one place.', 'welcome.nameLabel': 'What should we call you?', 'welcome.namePh': 'Your name', 'welcome.start': 'Get started',
   'greet.morning': 'Good morning', 'greet.afternoon': 'Good afternoon', 'greet.evening': 'Good evening',
   'tab.home': 'Home', 'tab.kitchen': 'Kitchen', 'tab.chores': 'Chores', 'tab.money': 'Money', 'tab.more': 'More',
 
@@ -82,6 +83,7 @@ const ms = {
   done: 'Siap', today: 'Hari ini', saved: 'Disimpan', seeAll: 'Lihat semua', thisWeek: 'Kembali ke minggu ini', untitled: 'Tanpa tajuk',
   confirmDelete: 'Padam item ini?', overdue: 'Lewat', expired: 'Tamat tempoh', inDays: 'dalam {n} hari', family: 'Keluarga',
   privacy: 'data anda kekal dalam telefon ini',
+  'welcome.title': 'Selamat datang ke Wifebook', 'welcome.sub': 'Urus rumah anda di satu tempat.', 'welcome.nameLabel': 'Siapa nama anda?', 'welcome.namePh': 'Nama anda', 'welcome.start': 'Mula',
   'greet.morning': 'Selamat pagi', 'greet.afternoon': 'Selamat petang', 'greet.evening': 'Selamat malam',
   'tab.home': 'Utama', 'tab.kitchen': 'Dapur', 'tab.chores': 'Kerja', 'tab.money': 'Wang', 'tab.more': 'Lagi',
 

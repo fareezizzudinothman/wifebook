@@ -5,7 +5,7 @@ export const defaults = () => ({
   v: 1,
   settings: {
     name: '', lang: 'en', mode: 'auto', accent: 'rose', font: 'md',
-    currency: 'RM', notify: false, remindTime: '08:00',
+    currency: 'RM', onboarded: false, notify: false, remindTime: '08:00',
   },
   meals: {},        // { 'YYYY-MM-DD': {breakfast, lunch, dinner} }
   recipes: [],      // {id, name, ingredients, notes}
