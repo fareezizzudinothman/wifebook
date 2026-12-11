@@ -1,5 +1,5 @@
 // Wifebook service worker: offline-first app shell.
-const CACHE = 'wifebook-v4';
+const CACHE = 'wifebook-v5';
 const ASSETS = [
   './', './index.html', './css/style.css',
   './js/app.js', './js/store.js', './js/i18n.js',

@@ -14,6 +14,7 @@ const en = {
   'home.noMeal': "No menu planned for today yet.", 'home.noChoresYet': 'No chores yet. Set up your routine.', 'home.noBillsYet': 'No bills added yet.',
   'cta.meal': "Plan today's menu", 'cta.chore': 'Add chore', 'cta.bill': 'Add bill', 'cta.event': 'Add event',
   'chores.nothing': 'Nothing planned', 'chores.copyNext': 'Copy to next week', 'chores.copied': '{n} chore(s) copied to next week',
+  'chores.clearWeek': 'Clear this week', 'chores.clearConfirm': 'Delete ALL chores in this week?',
   'greet.morning': 'Good morning', 'greet.afternoon': 'Good afternoon', 'greet.evening': 'Good evening',
   'tab.home': 'Home', 'tab.kitchen': 'Kitchen', 'tab.chores': 'Chores', 'tab.money': 'Money', 'tab.more': 'More',
 
@@ -100,6 +101,7 @@ const ms = {
   'home.noMeal': 'Belum ada menu untuk hari ini.', 'home.noChoresYet': 'Belum ada kerja. Sediakan rutin anda.', 'home.noBillsYet': 'Belum ada bil ditambah.',
   'cta.meal': 'Rancang menu hari ini', 'cta.chore': 'Tambah kerja', 'cta.bill': 'Tambah bil', 'cta.event': 'Tambah acara',
   'chores.nothing': 'Tiada rancangan', 'chores.copyNext': 'Salin ke minggu depan', 'chores.copied': '{n} kerja disalin ke minggu depan',
+  'chores.clearWeek': 'Kosongkan minggu ini', 'chores.clearConfirm': 'Padam SEMUA kerja minggu ini?',
   'greet.morning': 'Selamat pagi', 'greet.afternoon': 'Selamat petang', 'greet.evening': 'Selamat malam',
   'tab.home': 'Utama', 'tab.kitchen': 'Dapur', 'tab.chores': 'Kerja', 'tab.money': 'Wang', 'tab.more': 'Lagi',
 

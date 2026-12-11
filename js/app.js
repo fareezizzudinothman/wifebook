@@ -308,7 +308,7 @@ function viewChores() {
     days += `<div class="card day-card ${ds === today ? 'today' : ''}"><div class="card-h"><h2 class="dname">${esc(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'short' }))}</h2>
       ${list.length ? `<span class="muted small">${list.filter(c => c.done).length}/${list.length}</span>` : ''}
       <button class="iconbtn add-day" data-a="add-chore-day" data-date="${ds}" aria-label="${esc(t('add'))}">+</button></div>
-      ${list.length ? list.map(c => `<div class="row ${c.done ? 'done' : ''}">${chk(c.done, `data-a="chore" data-id="${c.id}"`)}<span class="grow title tap" data-a="edit-chore" data-id="${c.id}">${esc(c.title)}</span></div>`).join('') : `<p class="muted small" style="padding:2px 0 4px">${esc(t('chores.nothing'))}</p>`}</div>`;
+      ${list.length ? list.map(c => `<div class="row ${c.done ? 'done' : ''}">${chk(c.done, `data-a="chore" data-id="${c.id}"`)}<span class="grow title tap" data-a="edit-chore" data-id="${c.id}">${esc(c.title)}</span><button class="rowdel" data-a="chore-del" data-id="${c.id}" aria-label="${esc(t('delete'))}">🗑</button></div>`).join('') : `<p class="muted small" style="padding:2px 0 4px">${esc(t('chores.nothing'))}</p>`}</div>`;
   }
   return `${header(t('tab.chores'), total ? t('chores.progress', { a: done, b: total }) : '')}
     <div class="week-nav"><button class="iconbtn" data-a="chore-week" data-d="-1" aria-label="prev">‹</button>
@@ -316,10 +316,10 @@ function viewChores() {
       <button class="iconbtn" data-a="chore-week" data-d="1" aria-label="next">›</button></div>
     ${total ? `<div class="bar" style="margin-bottom:12px"><i style="width:${(done / total) * 100}%"></i></div>` : ''}
     ${days}
-    <div class="grid2">${ui.choreWeek !== 0 ? `<button class="btn ghost" data-a="chore-week" data-d="0">${esc(t('thisWeek'))}</button>` : '<span></span>'}
-      <button class="btn" data-a="chore-copy" ${total ? '' : 'disabled'}>${esc(t('chores.copyNext'))}</button></div>`;
+    <div class="grid2" style="margin-bottom:8px"><button class="btn" data-a="chore-copy" ${total ? '' : 'disabled'}>${esc(t('chores.copyNext'))}</button>
+      <button class="btn danger" data-a="chore-clear" ${total ? '' : 'disabled'}>${esc(t('chores.clearWeek'))}</button></div>
+    ${ui.choreWeek !== 0 ? `<button class="btn block ghost" data-a="chore-week" data-d="0">${esc(t('thisWeek'))}</button>` : ''}`;
 }
-
 /* ---------- Money ---------- */
 function viewMoney() {
   const sub = ui.sub.money;
@@ -703,6 +703,11 @@ const A = {
   'goto-grocery': () => { ui.tab = 'kitchen'; ui.sub.kitchen = 'grocery'; ui.page = null; render(false); },
   // toggles
   chore: el => mutate(() => { const c = byId(state.chores, el.dataset.id); c.done = !c.done; }),
+  'chore-del': async el => { if (await confirmDel()) mutate(() => { state.chores = state.chores.filter(c => c.id !== el.dataset.id); }); },
+  'chore-clear': async () => {
+    const start = weekStart(ui.choreWeek); const days = new Set(Array.from({ length: 7 }, (_, i) => ymd(addDays(start, i))));
+    if (await askConfirm(t('chores.clearConfirm'))) mutate(() => { state.chores = state.chores.filter(c => !days.has(c.date)); });
+  },
   'chore-week': el => { const d = +el.dataset.d; ui.choreWeek = d === 0 ? 0 : ui.choreWeek + d; render(); },
   'add-chore-day': el => { ui.choreDate = el.dataset.date; EDITORS.chore(); ui.choreDate = null; },
   'chore-copy': () => {
