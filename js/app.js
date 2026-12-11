@@ -49,11 +49,14 @@ const optList = (arr, prefix) => arr.map(v => ({ v, l: t(prefix + v) }));
 const chk = (on, attrs) => `<button class="chk ${on ? 'on' : ''}" ${attrs} aria-pressed="${!!on}">✓</button>`;
 const subtabs = (key, items) => `<div class="seg" role="tablist">${items.map(([v, l]) =>
   `<button role="tab" class="${ui.sub[key] === v ? 'on' : ''}" data-a="sub" data-k="${key}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const tools = () => `<div class="tools"><button class="langpill" data-a="toplang" aria-label="Language / Bahasa"><span class="${state.settings.lang === 'en' ? 'on' : ''}">EN</span><span class="${state.settings.lang === 'ms' ? 'on' : ''}">BM</span></button>
+  <button class="iconbtn" data-a="toptheme" aria-label="Theme">${isDark() ? '☀️' : '🌙'}</button></div>`;
 const header = (title, sub, extra = '') => `<header class="top">
   ${ui.page ? `<button class="iconbtn" data-a="back" aria-label="${esc(t('back'))}">‹</button>` : ''}
-  <div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><span class="spacer"></span>${extra}</header>`;
+  <div class="ttl"><h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><span class="spacer"></span>${extra}${tools()}</header>`;
 const fab = a => `<button class="fab" data-a="${a}" aria-label="${esc(t('add'))}">+</button>`;
-const cardHead = (title, page, tab) => `<div class="card-h"><h2>${esc(title)}</h2>${
+const cardHead = (title, page, tab, ico) => `<div class="card-h">${ico ? `<span class="cico">${ico}</span>` : ''}<h2>${esc(title)}</h2>${
   page || tab ? `<button class="more" data-a="${page ? 'go' : 'nav'}" data-${page ? 'page' : 'tab'}="${page || tab}">${esc(t('seeAll'))}</button>` : ''}</div>`;
 
 /* ====================================================================
@@ -139,53 +142,102 @@ function monthTotals(mk) {
 /* ====================================================================
    Views: tabs
 ==================================================================== */
+const emptyCta = (msg, label, attrs) => `<div class="empty-cta"><p>${esc(msg)}</p><button class="btn sm primary" ${attrs}>+ ${esc(label)}</button></div>`;
+
+function ring(done, total) {
+  const R = 30, C = 2 * Math.PI * R; const frac = total ? done / total : 0;
+  return `<div class="ring"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="${R}" class="rg-bg"/>
+    <circle cx="38" cy="38" r="${R}" class="rg-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}" transform="rotate(-90 38 38)"/></svg>
+    <div class="rg-t">${total ? `<b>${done}/${total}</b><small>${esc(t('hero.done'))}</small>` : '<b>✓</b>'}</div></div>`;
+}
+
 function viewHome() {
   const today = todayStr();
   const hr = new Date().getHours();
   const greet = hr < 12 ? t('greet.morning') : hr < 18 ? t('greet.afternoon') : t('greet.evening');
-  const name = state.settings.name ? `, ${state.settings.name}` : '';
+  const name = state.settings.name || '';
   const meals = state.meals[today] || {};
+  const hasMeal = SLOTS.some(s => meals[s]);
   const chores = choresFor(today);
+  const choresDone = chores.filter(c => c.done && c.done[today]).length;
   const bills = upcomingBills(7);
   const events = upcomingEvents(7);
+  const todayEvents = eventsOn(today).filter(e => e.src !== 'schedule');
   const meds = medsFor(today);
   const expiring = state.pantry.filter(p => p.expiry && daysUntil(p.expiry) <= 3).sort((a, b) => a.expiry.localeCompare(b.expiry));
   const mt = monthTotals(monthKey(new Date()));
   const pct = state.budget > 0 ? Math.min(100, (mt.spent / state.budget) * 100) : 0;
   const todos = state.todos.filter(x => !x.done);
   const groceryLeft = state.grocery.filter(g => !g.done).length;
-
-  const mealHtml = SLOTS.map(s => `<div class="slot"><span class="k">${esc(t('meal.' + s))}</span><span class="v">${esc(meals[s] || '')}</span></div>`).join('');
+  const quote = t('quote.' + (Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 864e5) % 7));
   const installable = installPrompt || (isIOS() && !isStandalone());
   const showInstall = installable && !localStorage.getItem('wifebook:noinstall') && !isStandalone();
 
-  return `${header(t('app.name'), `${greet}${name} · ${fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}`)}
-  ${showInstall ? `<div class="card accent banner"><div class="grow"><b>${esc(t('install.title'))}</b><div class="small muted">${esc(isIOS() && !installPrompt ? t('install.ios') : t('install.desc'))}</div></div>
+  const steps = [
+    [state.budget > 0, t('start.budget'), 'data-a="set-budget"'],
+    [state.chores.length > 0, t('start.chore'), 'data-a="add-chore"'],
+    [Object.keys(state.meals).length > 0, t('start.meal'), `data-a="open-day" data-date="${today}"`],
+    [state.bills.length > 0, t('start.bill'), 'data-a="add-bill"'],
+  ];
+  const stepsDone = steps.filter(x => x[0]).length;
+  const QA = [['expense', '💸', t('qa.expense')], ['grocery', '🛒', t('qa.grocery')], ['chore', '🧹', t('qa.chore')], ['meal', '🍲', t('qa.meal')],
+    ['note', '📝', t('qa.note')], ['event', '📅', t('qa.event')], ['todo', '✅', t('qa.todo')], ['med', '💊', t('qa.med')]];
+
+  return `<header class="topbar"><div class="brand"><img src="icons/icon-192.png" width="30" height="30" alt=""><span>${esc(t('app.name'))}</span></div>${tools()}</header>
+
+  <section class="hero">
+    <div class="hero-row">
+      <div class="hero-main">
+        <div class="hero-date">${esc(fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+        <h2 class="hero-greet">${esc(greet)}${name ? `,<br>${esc(name)}` : ''} 👋</h2>
+      </div>
+      ${ring(choresDone, chores.length)}
+    </div>
+    <p class="hero-quote">“${esc(quote)}”</p>
+    <div class="hero-chips">
+      <span>🧹 ${esc(t('hero.chores', { n: chores.length - choresDone }))}</span>
+      <span>💳 ${esc(t('hero.bills', { n: bills.length }))}</span>
+      <span>📅 ${esc(t('hero.events', { n: todayEvents.length }))}</span>
+    </div>
+  </section>
+
+  <div class="qa">${QA.map(([k, ico, l]) => `<button data-a="qa" data-q="${k}"><span class="qi">${ico}</span><span>${esc(l)}</span></button>`).join('')}</div>
+
+  ${showInstall ? `<div class="card accent banner"><span class="cico">📲</span><div class="grow"><b>${esc(t('install.title'))}</b><div class="small muted">${esc(isIOS() && !installPrompt ? t('install.ios') : t('install.desc'))}</div></div>
     ${installPrompt ? `<button class="btn primary sm" data-a="install">${esc(t('install.btn'))}</button>` : ''}<button class="iconbtn" data-a="hide-install" aria-label="${esc(t('close'))}">×</button></div>` : ''}
 
-  <div class="card">${cardHead(t('home.meals'), null, 'kitchen')}<div data-a="open-day" data-date="${today}" class="tap">${mealHtml}</div></div>
+  ${stepsDone < steps.length ? `<div class="card start"><div class="card-h"><span class="cico">🚀</span><h2>${esc(t('start.title'))}</h2><span class="badge">${stepsDone}/${steps.length}</span></div>
+    <div class="bar" style="margin-bottom:6px"><i style="width:${(stepsDone / steps.length) * 100}%"></i></div>
+    ${steps.map(([ok, l, a]) => `<button class="step ${ok ? 'ok' : ''}" ${ok ? 'disabled' : a}><span class="sk">${ok ? '✓' : ''}</span><span class="grow">${esc(l)}</span>${ok ? '' : '<span class="muted">›</span>'}</button>`).join('')}</div>` : ''}
 
-  <div class="card">${cardHead(t('home.chores'), null, 'chores')}
-    ${chores.length ? chores.map(c => `<div class="row ${c.done && c.done[today] ? 'done' : ''}">${chk(c.done && c.done[today], `data-a="chore" data-id="${c.id}"`)}<span class="grow title">${esc(c.title)}</span></div>`).join('') : empty(t('home.noChores'))}</div>
+  <div class="card">${cardHead(t('home.meals'), null, 'kitchen', '🍲')}
+    ${hasMeal ? `<div data-a="open-day" data-date="${today}" class="tap">${SLOTS.map(s => `<div class="slot"><span class="k">${esc(t('meal.' + s))}</span><span class="v">${esc(meals[s] || '')}</span></div>`).join('')}</div>`
+      : emptyCta(t('home.noMeal'), t('cta.meal'), `data-a="open-day" data-date="${today}"`)}</div>
 
-  ${meds.length ? `<div class="card">${cardHead(t('home.meds'), 'health')}${meds.map(m => `<div class="row ${m.taken ? 'done' : ''}">${chk(m.taken, `data-a="med" data-key="${esc(m.key)}"`)}<span class="grow title">${esc(m.med.name)} ${m.med.dose ? `<span class="muted small">${esc(m.med.dose)}</span>` : ''}<div class="small muted">${esc(m.med.person || '')}</div></span><span class="badge">${esc(m.time)}</span></div>`).join('')}</div>` : ''}
+  <div class="card">${cardHead(t('home.chores'), null, 'chores', '🧹')}
+    ${chores.length ? chores.map(c => `<div class="row ${c.done && c.done[today] ? 'done' : ''}">${chk(c.done && c.done[today], `data-a="chore" data-id="${c.id}"`)}<span class="grow title">${esc(c.title)}</span></div>`).join('')
+      : state.chores.length ? empty(t('home.noChores')) : emptyCta(t('home.noChoresYet'), t('cta.chore'), 'data-a="add-chore"')}</div>
 
-  <div class="card">${cardHead(t('home.bills'), null, 'money')}
-    ${bills.length ? bills.map(b => `<div class="row"><span class="grow title">${esc(b.bill.name)}<div class="small muted">${esc(fmtDate(b.due, { day: 'numeric', month: 'short' }))}</div></span><span>${money(b.bill.amount)}</span>${b.overdue ? `<span class="badge bad">${esc(t('overdue'))}</span>` : ''}</div>`).join('') : empty(t('home.noBills'))}</div>
+  ${meds.length ? `<div class="card">${cardHead(t('home.meds'), 'health', null, '💊')}${meds.map(m => `<div class="row ${m.taken ? 'done' : ''}">${chk(m.taken, `data-a="med" data-key="${esc(m.key)}"`)}<span class="grow title">${esc(m.med.name)} ${m.med.dose ? `<span class="muted small">${esc(m.med.dose)}</span>` : ''}<div class="small muted">${esc(m.med.person || '')}</div></span><span class="badge">${esc(m.time)}</span></div>`).join('')}</div>` : ''}
 
-  <div class="card">${cardHead(t('home.events'), 'family')}
-    ${events.length ? events.slice(0, 6).map(e => `<div class="row"><span class="grow title">${esc(e.title)}${e.time ? ` <span class="muted small">${esc(e.time)}</span>` : ''}</span><span class="badge">${e.date === today ? esc(t('today')) : esc(fmtDate(fromYmd(e.date), { weekday: 'short', day: 'numeric', month: 'short' }))}</span></div>`).join('') : empty(t('home.noEvents'))}</div>
+  <div class="card">${cardHead(t('home.bills'), null, 'money', '💳')}
+    ${bills.length ? bills.map(b => `<div class="row"><span class="grow title">${esc(b.bill.name)}<div class="small muted">${esc(fmtDate(b.due, { day: 'numeric', month: 'short' }))}</div></span><span>${money(b.bill.amount)}</span>${b.overdue ? `<span class="badge bad">${esc(t('overdue'))}</span>` : ''}</div>`).join('')
+      : state.bills.length ? empty(t('home.noBills')) : emptyCta(t('home.noBillsYet'), t('cta.bill'), 'data-a="add-bill"')}</div>
 
-  <div class="card">${cardHead(t('home.budget'), null, 'money')}
+  <div class="card">${cardHead(t('home.events'), 'family', null, '📅')}
+    ${events.length ? events.slice(0, 6).map(e => `<div class="row"><span class="grow title">${esc(e.title)}${e.time ? ` <span class="muted small">${esc(e.time)}</span>` : ''}</span><span class="badge">${e.date === today ? esc(t('today')) : esc(fmtDate(fromYmd(e.date), { weekday: 'short', day: 'numeric', month: 'short' }))}</span></div>`).join('')
+      : emptyCta(t('home.noEvents'), t('cta.event'), 'data-a="qa" data-q="event"')}</div>
+
+  <div class="card">${cardHead(t('home.budget'), null, 'money', '🎯')}
     ${state.budget > 0 ? `<div class="bar ${mt.spent > state.budget ? 'over' : ''}"><i style="width:${pct}%"></i></div>
       <div class="small muted" style="margin-top:6px">${t('spentOf', { a: money(mt.spent), b: money(state.budget) })}</div>`
-      : `<p class="muted small">${esc(t('home.noBudget'))}</p>`}</div>
+      : emptyCta(t('home.noBudget'), t('budget.set'), 'data-a="set-budget"')}</div>
 
-  ${expiring.length ? `<div class="card">${cardHead(t('home.expiring'), null, 'kitchen')}${expiring.slice(0, 5).map(p => `<div class="row"><span class="grow title">${esc(p.name)}</span>${expiryBadge(p.expiry)}</div>`).join('')}</div>` : ''}
+  ${expiring.length ? `<div class="card">${cardHead(t('home.expiring'), null, 'kitchen', '⏰')}${expiring.slice(0, 5).map(p => `<div class="row"><span class="grow title">${esc(p.name)}</span>${expiryBadge(p.expiry)}</div>`).join('')}</div>` : ''}
 
   <div class="grid2">
-    <button class="stat" data-a="goto-grocery" style="text-align:left"><div class="n">${groceryLeft}</div><div class="l">${esc(t('home.groceryLeft'))}</div></button>
-    <button class="stat" data-a="go" data-page="todo" style="text-align:left"><div class="n">${todos.length}</div><div class="l">${esc(t('home.todosOpen'))}</div></button>
+    <button class="stat tint-a" data-a="goto-grocery" style="text-align:left"><div class="n">🛒 ${groceryLeft}</div><div class="l">${esc(t('home.groceryLeft'))}</div></button>
+    <button class="stat tint-b" data-a="go" data-page="todo" style="text-align:left"><div class="n">✅ ${todos.length}</div><div class="l">${esc(t('home.todosOpen'))}</div></button>
   </div>`;
 }
 
@@ -627,6 +679,19 @@ function openDay(ds) {
    Events (delegated)
 ==================================================================== */
 const A = {
+  toplang: () => { state.settings.lang = state.settings.lang === 'en' ? 'ms' : 'en'; save(); render(); },
+  toptheme: () => { state.settings.mode = isDark() ? 'light' : 'dark'; save(); render(); },
+  qa: el => {
+    const q = el.dataset.q;
+    if (q === 'expense') EDITORS.expense();
+    else if (q === 'grocery') EDITORS.grocery();
+    else if (q === 'chore') EDITORS.chore();
+    else if (q === 'meal') openDay(todayStr());
+    else if (q === 'note') EDITORS.note();
+    else if (q === 'event') { ui.calSel = todayStr(); EDITORS.event(); }
+    else if (q === 'todo') { ui.page = 'todo'; render(false); }
+    else if (q === 'med') EDITORS.med();
+  },
   wlang: el => { const i = $('#w-name'); ui.draftName = i ? i.value : ''; state.settings.lang = el.dataset.v; save(); render(); },
   nav: el => { ui.tab = el.dataset.tab; ui.page = null; render(false); },
   go: el => { ui.page = el.dataset.page; render(false); },
