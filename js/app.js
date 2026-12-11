@@ -482,7 +482,16 @@ function readForm(form) {
   });
   return out;
 }
-const confirmDel = () => confirm(t('confirmDelete'));
+let confirmRes = null;
+function askConfirm(msg) {
+  return new Promise(res => {
+    confirmRes = res;
+    $('#modal').innerHTML = `<div class="sheet-bg" data-a="confirm-no"></div><div class="sheet"><h3>${esc(msg)}</h3><div class="sheet-actions"><button class="btn ghost" data-a="confirm-no">${esc(t('cancel'))}</button><button class="btn danger" data-a="confirm-yes">OK</button></div></div>`;
+    $('#modal').classList.add('open');
+  });
+}
+const settleConfirm = v => { const r = confirmRes; confirmRes = null; closeModal(); if (r) r(v); };
+const confirmDel = () => askConfirm(t('confirmDelete'));
 const byId = (arr, id) => arr.find(x => x.id === id);
 
 // Generic add/edit helper for simple collections.
@@ -496,7 +505,7 @@ function editor(key, id, cfg) {
       const data = cfg.fromForm ? cfg.fromForm(v, item) : v;
       if (item) Object.assign(item, data); else arr.push({ id: uid(), ...data });
     }),
-    onDelete: item ? () => { if (confirmDel()) mutate(() => { state[key] = arr.filter(x => x.id !== id); }); } : null,
+    onDelete: item ? async () => { if (await confirmDel()) mutate(() => { state[key] = arr.filter(x => x.id !== id); }); } : null,
   });
 }
 
@@ -603,6 +612,8 @@ const A = {
   back: () => { ui.page = null; ui.tab = 'more'; render(false); },
   sub: el => { ui.sub[el.dataset.k] = el.dataset.v; render(); },
   'close-modal': closeModal,
+  'confirm-yes': () => settleConfirm(true),
+  'confirm-no': () => settleConfirm(false),
   'form-delete': () => { const f = currentForm; closeModal(); if (f && f.onDelete) f.onDelete(); },
   'open-day': el => openDay(el.dataset.date),
   week: el => { const d = +el.dataset.d; ui.weekOffset = d === 0 ? 0 : ui.weekOffset + d; render(); },
@@ -648,7 +659,7 @@ const A = {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast(t('backup.done'));
   },
   restore: () => $('#restore-file').click(),
-  reset: () => { if (confirm(t('reset.confirm'))) { resetAll(); render(); toast(t('reset.done')); } },
+  reset: async () => { if (await askConfirm(t('reset.confirm'))) { resetAll(); render(); toast(t('reset.done')); } },
   install: async () => {
     if (!installPrompt) return;
     installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render();
@@ -693,12 +704,12 @@ document.addEventListener('change', e => {
   if (el.form && el.form.id === 'sheet-form') syncShow(el.form);
   if (el.id === 'restore-file' && el.files[0]) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result);
         if (!data || typeof data !== 'object' || !data.settings) throw new Error('bad');
-        if (confirm(t('restore.confirm'))) { replaceAll(data); render(); toast(t('restore.done')); }
-      } catch { alert(t('restore.bad')); }
+        if (await askConfirm(t('restore.confirm'))) { replaceAll(data); render(); toast(t('restore.done')); }
+      } catch { toast(t('restore.bad')); }
     };
     reader.readAsText(el.files[0]);
     el.value = '';
@@ -709,7 +720,8 @@ document.addEventListener('change', e => {
   }
 });
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && currentForm) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (confirmRes) settleConfirm(false); else if (currentForm) closeModal(); } });
+window.addEventListener('wifebook:savefail', () => toast('Could not save data (storage full or blocked).'));
 
 /* ====================================================================
    Notifications (work while the app is open or installed)

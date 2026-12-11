@@ -47,7 +47,7 @@ export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {
-    if (!failedOnce) { failedOnce = true; alert('Could not save data (storage full or blocked).'); }
+    if (!failedOnce) { failedOnce = true; window.dispatchEvent(new Event('wifebook:savefail')); }
   }
 }
 
