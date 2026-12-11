@@ -11,7 +11,7 @@ export const defaults = () => ({
   recipes: [],      // {id, name, ingredients, notes}
   grocery: [],      // {id, name, cat, done}
   pantry: [],       // {id, name, qty, expiry}
-  chores: [],       // {id, title, freq: daily|weekly|monthly, day, done:{date:true}}
+  chores: [],       // {id, title, date, done}
   expenses: [],     // {id, type: expense|income, date, amount, cat, note}
   budget: 0,
   bills: [],        // {id, name, amount, day, paid:{'YYYY-MM':true}}
@@ -38,6 +38,7 @@ export function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) state = merge(defaults(), JSON.parse(raw));
+    migrateChores();
   } catch (e) { console.warn('load failed', e); }
   return state;
 }
@@ -75,3 +76,20 @@ export const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate(); // m: 0-ba
 export const todayStr = () => ymd(new Date());
 export const daysUntil = s => Math.round((fromYmd(s) - fromYmd(todayStr())) / 86400000);
 export const monthKey = d => ymd(d).slice(0, 7);
+
+// v1 chores repeated (daily/weekly/monthly); now each chore belongs to one exact date.
+function migrateChores() {
+  if (!state.chores.some(c => c.freq)) return;
+  const out = []; const now = new Date(); const mon = addDays(now, -((now.getDay() + 6) % 7));
+  state.chores.forEach(c => {
+    if (!c.freq) { out.push(c); return; }
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mon, i); const ds = ymd(d);
+      const due = c.freq === 'daily' || (c.freq === 'weekly' && +c.day === d.getDay()) ||
+        (c.freq === 'monthly' && Math.min(+c.day || 1, daysInMonth(d.getFullYear(), d.getMonth())) === d.getDate());
+      if (due) out.push({ id: uid(), title: c.title, date: ds, done: !!(c.done && c.done[ds]) });
+    }
+  });
+  state.chores = out;
+  save();
+}

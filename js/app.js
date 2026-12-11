@@ -33,7 +33,7 @@ const ui = {
   weekOffset: 0,
   month: monthKey(new Date()),
   calMonth: monthKey(new Date()), calSel: todayStr(),
-  choreAll: false,
+  choreWeek: 0, choreDate: null,
 };
 
 let toastTimer;
@@ -62,14 +62,7 @@ const cardHead = (title, page, tab, ico) => `<div class="card-h">${ico ? `<span 
 /* ====================================================================
    Domain logic
 ==================================================================== */
-function choreDue(c, dateStr) {
-  const d = fromYmd(dateStr);
-  if (c.freq === 'daily') return true;
-  if (c.freq === 'weekly') return +c.day === d.getDay();
-  if (c.freq === 'monthly') return Math.min(+c.day || 1, daysInMonth(d.getFullYear(), d.getMonth())) === d.getDate();
-  return false;
-}
-const choresFor = ds => state.chores.filter(c => choreDue(c, ds));
+const choresFor = ds => state.chores.filter(c => c.date === ds);
 
 function billDueDate(bill, y, m) { return new Date(y, m, Math.min(+bill.day || 1, daysInMonth(y, m))); }
 function upcomingBills(withinDays) {
@@ -159,7 +152,7 @@ function viewHome() {
   const meals = state.meals[today] || {};
   const hasMeal = SLOTS.some(s => meals[s]);
   const chores = choresFor(today);
-  const choresDone = chores.filter(c => c.done && c.done[today]).length;
+  const choresDone = chores.filter(c => c.done).length;
   const bills = upcomingBills(7);
   const events = upcomingEvents(7);
   const todayEvents = eventsOn(today).filter(e => e.src !== 'schedule');
@@ -215,7 +208,7 @@ function viewHome() {
       : emptyCta(t('home.noMeal'), t('cta.meal'), `data-a="open-day" data-date="${today}"`)}</div>
 
   <div class="card">${cardHead(t('home.chores'), null, 'chores', '🧹')}
-    ${chores.length ? chores.map(c => `<div class="row ${c.done && c.done[today] ? 'done' : ''}">${chk(c.done && c.done[today], `data-a="chore" data-id="${c.id}"`)}<span class="grow title">${esc(c.title)}</span></div>`).join('')
+    ${chores.length ? chores.map(c => `<div class="row ${c.done ? 'done' : ''}">${chk(c.done, `data-a="chore" data-id="${c.id}"`)}<span class="grow title">${esc(c.title)}</span></div>`).join('')
       : state.chores.length ? empty(t('home.noChores')) : emptyCta(t('home.noChoresYet'), t('cta.chore'), 'data-a="add-chore"')}</div>
 
   ${meds.length ? `<div class="card">${cardHead(t('home.meds'), 'health', null, '💊')}${meds.map(m => `<div class="row ${m.taken ? 'done' : ''}">${chk(m.taken, `data-a="med" data-key="${esc(m.key)}"`)}<span class="grow title">${esc(m.med.name)} ${m.med.dose ? `<span class="muted small">${esc(m.med.dose)}</span>` : ''}<div class="small muted">${esc(m.med.person || '')}</div></span><span class="badge">${esc(m.time)}</span></div>`).join('')}</div>` : ''}
@@ -307,20 +300,24 @@ function pantryView() {
 
 /* ---------- Chores ---------- */
 function viewChores() {
-  const today = todayStr();
-  const list = ui.choreAll ? state.chores : choresFor(today);
-  const order = { daily: 0, weekly: 1, monthly: 2 };
-  const sorted = [...list].sort((a, b) => order[a.freq] - order[b.freq] || a.title.localeCompare(b.title));
-  const done = choresFor(today).filter(c => c.done && c.done[today]).length;
-  const total = choresFor(today).length;
-  const freqLabel = c => c.freq === 'daily' ? t('freq.daily') : c.freq === 'weekly' ? dayName(c.day, 'long') : t('monthDay', { n: c.day });
+  const start = weekStart(ui.choreWeek); const today = todayStr(); const end = addDays(start, 6);
+  let days = ''; let total = 0, done = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(start, i); const ds = ymd(d); const list = choresFor(ds);
+    total += list.length; done += list.filter(c => c.done).length;
+    days += `<div class="card day-card ${ds === today ? 'today' : ''}"><div class="card-h"><h2 class="dname">${esc(fmtDate(d, { weekday: 'long', day: 'numeric', month: 'short' }))}</h2>
+      ${list.length ? `<span class="muted small">${list.filter(c => c.done).length}/${list.length}</span>` : ''}
+      <button class="iconbtn add-day" data-a="add-chore-day" data-date="${ds}" aria-label="${esc(t('add'))}">+</button></div>
+      ${list.length ? list.map(c => `<div class="row ${c.done ? 'done' : ''}">${chk(c.done, `data-a="chore" data-id="${c.id}"`)}<span class="grow title tap" data-a="edit-chore" data-id="${c.id}">${esc(c.title)}</span></div>`).join('') : `<p class="muted small" style="padding:2px 0 4px">${esc(t('chores.nothing'))}</p>`}</div>`;
+  }
   return `${header(t('tab.chores'), total ? t('chores.progress', { a: done, b: total }) : '')}
-    <div class="seg"><button class="${!ui.choreAll ? 'on' : ''}" data-a="chore-view" data-v="today">${esc(t('today'))}</button><button class="${ui.choreAll ? 'on' : ''}" data-a="chore-view" data-v="all">${esc(t('chores.all'))}</button></div>
+    <div class="week-nav"><button class="iconbtn" data-a="chore-week" data-d="-1" aria-label="prev">‹</button>
+      <span>${esc(fmtDate(start, { day: 'numeric', month: 'short' }))} – ${esc(fmtDate(end, { day: 'numeric', month: 'short' }))}</span>
+      <button class="iconbtn" data-a="chore-week" data-d="1" aria-label="next">›</button></div>
     ${total ? `<div class="bar" style="margin-bottom:12px"><i style="width:${(done / total) * 100}%"></i></div>` : ''}
-    <div class="card">${sorted.length ? sorted.map(c => `<div class="row ${c.done && c.done[today] && choreDue(c, today) ? 'done' : ''}">
-      ${choreDue(c, today) ? chk(c.done && c.done[today], `data-a="chore" data-id="${c.id}"`) : '<span style="width:26px"></span>'}
-      <div class="grow tap" data-a="edit-chore" data-id="${c.id}"><div class="title">${esc(c.title)}</div><div class="small muted">${esc(freqLabel(c))}</div></div></div>`).join('')
-      : empty(ui.choreAll ? t('chores.empty') : t('home.noChores'))}</div>${fab('add-chore')}`;
+    ${days}
+    <div class="grid2">${ui.choreWeek !== 0 ? `<button class="btn ghost" data-a="chore-week" data-d="0">${esc(t('thisWeek'))}</button>` : '<span></span>'}
+      <button class="btn" data-a="chore-copy" ${total ? '' : 'disabled'}>${esc(t('chores.copyNext'))}</button></div>`;
 }
 
 /* ---------- Money ---------- */
@@ -599,13 +596,10 @@ const EDITORS = {
   }),
   chore: id => editor('chores', id, {
     addTitle: t('chore.add'), editTitle: t('chore.edit'),
-    defaults: () => ({ freq: 'daily', wday: 1, mday: 1 }),
-    fields: () => [{ name: 'title', label: t('f.title'), required: true },
-      { name: 'freq', label: t('f.repeat'), type: 'select', options: [{ v: 'daily', l: t('freq.daily') }, { v: 'weekly', l: t('freq.weekly') }, { v: 'monthly', l: t('freq.monthly') }] },
-      { name: 'wday', label: t('f.day'), type: 'select', options: dayOptions(), showIf: ['freq', 'weekly'] },
-      { name: 'mday', label: t('f.dueDay'), type: 'select', options: Array.from({ length: 31 }, (_, i) => ({ v: i + 1, l: String(i + 1) })), showIf: ['freq', 'monthly'] }],
-    toForm: c => ({ title: c.title, freq: c.freq, wday: c.freq === 'weekly' ? c.day : 1, mday: c.freq === 'monthly' ? c.day : 1 }),
-    fromForm: (v, item) => ({ title: v.title, freq: v.freq, day: v.freq === 'weekly' ? +v.wday : v.freq === 'monthly' ? +v.mday : 1, done: item ? item.done : {} }),
+    defaults: () => ({ date: ui.choreDate || todayStr() }),
+    fields: () => [{ name: 'title', label: t('f.title'), required: true }, { name: 'date', label: t('f.date'), type: 'date', required: true }],
+    toForm: c => ({ title: c.title, date: c.date }),
+    fromForm: (v, item) => ({ title: v.title, date: v.date, done: item ? item.done : false }),
   }),
   expense: id => editor('expenses', id, {
     addTitle: t('exp.add'), editTitle: t('exp.edit'),
@@ -708,8 +702,21 @@ const A = {
   'cal-sel': el => { ui.calSel = el.dataset.date; render(); },
   'goto-grocery': () => { ui.tab = 'kitchen'; ui.sub.kitchen = 'grocery'; ui.page = null; render(false); },
   // toggles
-  chore: el => mutate(() => { const c = byId(state.chores, el.dataset.id); const d = todayStr(); c.done = c.done || {}; if (c.done[d]) delete c.done[d]; else c.done[d] = true; }),
-  'chore-view': el => { ui.choreAll = el.dataset.v === 'all'; render(); },
+  chore: el => mutate(() => { const c = byId(state.chores, el.dataset.id); c.done = !c.done; }),
+  'chore-week': el => { const d = +el.dataset.d; ui.choreWeek = d === 0 ? 0 : ui.choreWeek + d; render(); },
+  'add-chore-day': el => { ui.choreDate = el.dataset.date; EDITORS.chore(); ui.choreDate = null; },
+  'chore-copy': () => {
+    const start = weekStart(ui.choreWeek); let n = 0;
+    mutate(() => {
+      for (let i = 0; i < 7; i++) {
+        const from = ymd(addDays(start, i)); const to = ymd(addDays(start, i + 7));
+        choresFor(from).forEach(c => {
+          if (!state.chores.some(x => x.date === to && x.title === c.title)) { state.chores.push({ id: uid(), title: c.title, date: to, done: false }); n++; }
+        });
+      }
+    });
+    toast(t('chores.copied', { n }));
+  },
   med: el => mutate(() => { const d = todayStr(); const k = el.dataset.key; state.medTaken[d] = state.medTaken[d] || {}; if (state.medTaken[d][k]) delete state.medTaken[d][k]; else state.medTaken[d][k] = true; }),
   bill: el => mutate(() => { const b = byId(state.bills, el.dataset.id); const k = monthKey(new Date()); b.paid = b.paid || {}; if (b.paid[k]) delete b.paid[k]; else b.paid[k] = true; }),
   vacc: el => mutate(() => { const v = byId(state.vaccines, el.dataset.id); v.done = !v.done; }),
@@ -838,7 +845,7 @@ function tick() {
   };
   medsFor(today).forEach(m => { if (!m.taken) fire(`med:${m.key}@${m.time}`, t('notif.med'), `${m.med.name}${m.med.dose ? ' ' + m.med.dose : ''}${m.med.person ? ' – ' + m.med.person : ''}`, 90); });
   const parts = [];
-  const open = choresFor(today).filter(c => !(c.done && c.done[today])).length;
+  const open = choresFor(today).filter(c => !c.done).length;
   if (open) parts.push(t('notif.chores', { n: open }));
   const bills = upcomingBills(2); if (bills.length) parts.push(t('notif.bills', { n: bills.length }));
   const exp = state.pantry.filter(p => p.expiry && daysUntil(p.expiry) <= 1).length; if (exp) parts.push(t('notif.expiry', { n: exp }));

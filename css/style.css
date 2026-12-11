@@ -241,3 +241,8 @@ input[type="checkbox"] { width: auto; }
 #nav button.on .ico { transform: translateY(-1px) scale(1.08); }
 #nav button.on::after { content: ""; position: absolute; }
 @media (max-width: 360px) { .qa { grid-template-columns: repeat(4, 1fr); gap: 5px; } .hero-greet { font-size: 1.25rem; } .langpill span { padding: 0 7px; } }
+
+.day-card.today { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac); }
+.day-card.today .dname { color: var(--ac); }
+.day-card .card-h { margin-bottom: 6px; }
+.add-day { width: 32px; height: 32px; border-radius: 10px; color: var(--ac); font-size: 1.3rem; line-height: 1; background: var(--ac-soft); border-color: transparent; }

@@ -13,6 +13,7 @@ const en = {
   'start.title': 'Get started', 'start.budget': 'Set your monthly budget', 'start.chore': 'Add your first chore', 'start.meal': "Plan today's meals", 'start.bill': 'Add a bill to remember',
   'home.noMeal': "No menu planned for today yet.", 'home.noChoresYet': 'No chores yet. Set up your routine.', 'home.noBillsYet': 'No bills added yet.',
   'cta.meal': "Plan today's menu", 'cta.chore': 'Add chore', 'cta.bill': 'Add bill', 'cta.event': 'Add event',
+  'chores.nothing': 'Nothing planned', 'chores.copyNext': 'Copy to next week', 'chores.copied': '{n} chore(s) copied to next week',
   'greet.morning': 'Good morning', 'greet.afternoon': 'Good afternoon', 'greet.evening': 'Good evening',
   'tab.home': 'Home', 'tab.kitchen': 'Kitchen', 'tab.chores': 'Chores', 'tab.money': 'Money', 'tab.more': 'More',
 
@@ -32,7 +33,7 @@ const en = {
   'grocery.ph': 'Add item…', 'grocery.empty': 'Your grocery list is empty.', 'grocery.clear': 'Clear {n} ticked item(s)',
   'pantry.add': 'Add pantry item', 'pantry.empty': 'No pantry items yet. Add stock and expiry dates.',
 
-  'chores.all': 'All chores', 'chores.empty': 'No chores yet. Tap + to add one.', 'chores.progress': '{a} of {b} done today',
+  'chores.all': 'All chores', 'chores.empty': 'No chores yet. Tap + to add one.', 'chores.progress': '{a} of {b} done this week',
   'chore.add': 'New chore', 'chore.edit': 'Edit chore',
   'freq.daily': 'Every day', 'freq.weekly': 'Every week', 'freq.monthly': 'Every month', monthDay: 'Day {n} of month',
 
@@ -98,6 +99,7 @@ const ms = {
   'start.title': 'Mulakan', 'start.budget': 'Tetapkan bajet bulanan', 'start.chore': 'Tambah kerja pertama', 'start.meal': 'Rancang menu hari ini', 'start.bill': 'Tambah bil untuk diingat',
   'home.noMeal': 'Belum ada menu untuk hari ini.', 'home.noChoresYet': 'Belum ada kerja. Sediakan rutin anda.', 'home.noBillsYet': 'Belum ada bil ditambah.',
   'cta.meal': 'Rancang menu hari ini', 'cta.chore': 'Tambah kerja', 'cta.bill': 'Tambah bil', 'cta.event': 'Tambah acara',
+  'chores.nothing': 'Tiada rancangan', 'chores.copyNext': 'Salin ke minggu depan', 'chores.copied': '{n} kerja disalin ke minggu depan',
   'greet.morning': 'Selamat pagi', 'greet.afternoon': 'Selamat petang', 'greet.evening': 'Selamat malam',
   'tab.home': 'Utama', 'tab.kitchen': 'Dapur', 'tab.chores': 'Kerja', 'tab.money': 'Wang', 'tab.more': 'Lagi',
 
@@ -117,7 +119,7 @@ const ms = {
   'grocery.ph': 'Tambah barang…', 'grocery.empty': 'Senarai barang dapur kosong.', 'grocery.clear': 'Buang {n} barang bertanda',
   'pantry.add': 'Tambah stok', 'pantry.empty': 'Belum ada stok. Tambah stok dan tarikh luput.',
 
-  'chores.all': 'Semua kerja', 'chores.empty': 'Belum ada kerja. Tekan + untuk tambah.', 'chores.progress': '{a} daripada {b} siap hari ini',
+  'chores.all': 'Semua kerja', 'chores.empty': 'Belum ada kerja. Tekan + untuk tambah.', 'chores.progress': '{a} daripada {b} siap minggu ini',
   'chore.add': 'Kerja baharu', 'chore.edit': 'Ubah kerja',
   'freq.daily': 'Setiap hari', 'freq.weekly': 'Setiap minggu', 'freq.monthly': 'Setiap bulan', monthDay: 'Hari ke-{n} setiap bulan',
 
