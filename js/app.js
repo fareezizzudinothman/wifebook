@@ -163,7 +163,7 @@ function viewHome() {
   const todos = state.todos.filter(x => !x.done);
   const groceryLeft = state.grocery.filter(g => !g.done).length;
   const quote = t('quote.' + (Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 864e5) % 7));
-  const installable = installPrompt || (isIOS() && !isStandalone());
+  const installable = installPrompt || (isMobile() && !isStandalone() && !inFrame());
   const showInstall = installable && !localStorage.getItem('wifebook:noinstall') && !isStandalone();
 
   const steps = [
@@ -196,7 +196,7 @@ function viewHome() {
 
   <div class="qa">${QA.map(([k, ico, l]) => `<button data-a="qa" data-q="${k}"><span class="qi">${ico}</span><span>${esc(l)}</span></button>`).join('')}</div>
 
-  ${showInstall ? `<div class="card accent banner"><span class="cico">📲</span><div class="grow"><b>${esc(t('install.title'))}</b><div class="small muted">${esc(isIOS() && !installPrompt ? t('install.ios') : t('install.desc'))}</div></div>
+  ${showInstall ? `<div class="card accent banner"><span class="cico">📲</span><div class="grow"><b>${esc(t('install.title'))}</b><div class="small muted">${esc(installPrompt ? t('install.desc') : isIOS() ? t('install.ios') : t('install.manual'))}</div></div>
     ${installPrompt ? `<button class="btn primary sm" data-a="install">${esc(t('install.btn'))}</button>` : ''}<button class="iconbtn" data-a="hide-install" aria-label="${esc(t('close'))}">×</button></div>` : ''}
 
   ${stepsDone < steps.length ? `<div class="card start"><div class="card-h"><span class="cico">🚀</span><h2>${esc(t('start.title'))}</h2><span class="badge">${stepsDone}/${steps.length}</span></div>
@@ -541,7 +541,7 @@ function syncShow(form) {
     w.hidden = form.elements[k].value !== v;
   });
 }
-function closeModal() { $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; currentForm = null; }
+function closeModal() { $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; currentForm = null; installSheetOpen = false; }
 function readForm(form) {
   const out = {};
   currentForm.fields.forEach(f => {
@@ -763,6 +763,14 @@ const A = {
     if (!installPrompt) return;
     installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render();
   },
+  'install-go': async () => {
+    const ev = installPrompt; if (!ev) return;
+    closeModal(); installPrompt = null;
+    try { ev.prompt(); const r = await ev.userChoice; if (!r || r.outcome !== 'accepted') snoozeInstall(2); } catch { /* ignore */ }
+    render();
+  },
+  'install-later': () => { snoozeInstall(2); closeModal(); },
+  'install-never': () => { localStorage.setItem('wifebook:noinstall', '1'); closeModal(); render(); },
   'hide-install': () => { localStorage.setItem('wifebook:noinstall', '1'); render(); },
 };
 // add-xxx / edit-xxx actions map to editors
@@ -869,8 +877,34 @@ let installPrompt = null;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (!ui.page && ui.tab === 'home') render(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; toast(t('install.done')); render(); });
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installPrompt = e;
+  if (installSheetOpen) openInstallSheet(); else maybeShowInstall();
+  if (!ui.page && ui.tab === 'home') render();
+});
+window.addEventListener('appinstalled', () => { installPrompt = null; if (installSheetOpen) closeModal(); toast(t('install.done')); render(); });
+
+// Ask phone visitors to install: a bottom sheet on first visit, snoozed for 2 days after "Maybe later".
+const isMobile = () => /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) || isIOS();
+const inFrame = () => { try { return window.top !== window.self; } catch { return true; } };
+const installSnoozed = () => !!localStorage.getItem('wifebook:noinstall') || Date.now() < (+localStorage.getItem('wifebook:installUntil') || 0);
+const snoozeInstall = days => localStorage.setItem('wifebook:installUntil', String(Date.now() + days * 864e5));
+let installSheetOpen = false;
+function openInstallSheet() {
+  const steps = installPrompt ? '' : `<div class="inst-steps"><b>${esc(t('inst.how'))}</b><ol>${(isIOS() ? ['inst.ios1', 'inst.ios2', 'inst.ios3'] : ['inst.and1', 'inst.and2', 'inst.and3']).map(k => `<li>${esc(t(k))}</li>`).join('')}</ol></div>`;
+  $('#modal').innerHTML = `<div class="sheet-bg" data-a="install-later"></div><div class="sheet install-sheet">
+    <img src="icons/icon-192.png" width="72" height="72" alt="">
+    <h3>${esc(t('inst.title'))}</h3><p class="muted">${esc(t('inst.desc'))}</p>
+    <ul class="inst-list"><li>${esc(t('inst.b1'))}</li><li>${esc(t('inst.b2'))}</li><li>${esc(t('inst.b3'))}</li></ul>${steps}
+    <div class="sheet-actions" style="flex-direction:column">${installPrompt ? `<button class="btn primary" style="padding:14px" data-a="install-go">${esc(t('inst.go'))}</button>` : ''}
+      <button class="btn ${installPrompt ? 'ghost' : 'primary'}" data-a="install-later">${esc(installPrompt ? t('inst.later') : t('inst.ok'))}</button></div>
+    <button class="linkbtn" data-a="install-never">${esc(t('inst.never'))}</button></div>`;
+  $('#modal').classList.add('open'); installSheetOpen = true;
+}
+function maybeShowInstall() {
+  if (installSheetOpen || isStandalone() || inFrame() || !isMobile() || installSnoozed() || $('#modal').classList.contains('open')) return;
+  openInstallSheet();
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW failed', err)));
@@ -879,3 +913,4 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 
 render();
 tick();
+setTimeout(maybeShowInstall, 1200);
